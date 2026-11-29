@@ -2,6 +2,8 @@
 Ultra-lightweight Windows desktop timer widget (HTA) with built-in settings and a tic-tac-toe mini-game.
 # Desktop Timer Widget (HTA)
 
+![Preview](image.png)
+
 Lightweight standalone Windows desktop timer widget built on native HTML Application (`mshta.exe`). Requires no external runtimes, libraries, or installation.
 
 * **Files:** `timer_en.hta` (English UI), `timer_ru.hta` (Russian UI)
