@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+<meta charset="UTF-8">
+<title>Elapsed:</title>
+<HTA:APPLICATION
+    ID="MiniTimer"
+    BORDER="none"
+    CAPTION="no"
+    SHOWINTASKBAR="no"
+    SINGLEINSTANCE="yes"
+    SYSMENU="no"
+    SCROLL="no"
+    INNERBORDER="no"
+/>
+<style>
+    v\:* { behavior: url(#default#VML); display: inline-block; }
+    .store { behavior: url(#default#userData); }
+    body {
+        background-color: #dbeeff;
+        color: #243b53;
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        padding: 10px 16px;
+        border: 1px solid #b6d8f7;
+        user-select: none;
+        cursor: move;
+        overflow: hidden;
+    }
+    body.red-theme { background-color: #ffdbe0; border-color: #f7b6c0; color: #53242b; }
+    body.red-theme .title { color: #98626b; }
+    body.red-theme .time { color: #431018; }
+    body.red-theme .ctrl-btn { color: #b1828a; }
+    body.red-theme .ctrl-btn:hover { color: #431018; }
+    body.red-theme .cell { border-color: #d69ba4; }
+    body.red-theme .settings-box { border-top-color: #f7b6c0; }
+
+    .layout-table { border-collapse: collapse; width: 100%; }
+    .title { font-size: 11px; color: #627d98; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+    .time { font-size: 19px; font-weight: 600; color: #102a43; white-space: nowrap; }
+    .board { border-collapse: collapse; margin-left: 10px; margin-top: 6px; cursor: pointer; }
+    .cell { width: 15px; height: 15px; text-align: center; vertical-align: middle; padding: 0; line-height: 15px; border: 1px solid #9bb6cf; }
+    .c-top { border-top: none; }
+    .c-bot { border-bottom: none; }
+    .c-left { border-left: none; }
+    .c-right { border-right: none; }
+
+    body.jail-mode .board { border-top: 2px solid #527394; border-bottom: 2px solid #527394; }
+    body.jail-mode .cell { border-top: none; border-bottom: none; border-left: 1px solid #6b8cae; border-right: 1px solid #6b8cae; }
+
+    .controls { position: absolute; top: 4px; right: 8px; }
+    .ctrl-btn { font-size: 11px; color: #829ab1; cursor: pointer; margin-left: 6px; }
+    .ctrl-btn:hover { color: #102a43; }
+
+    .settings-box { display: none; margin-top: 8px; padding-top: 6px; border-top: 1px solid #b6d8f7; font-size: 10px; cursor: default; }
+    .lbl { color: #627d98; display: block; margin-bottom: 1px; }
+    .settings-box input { font-family: 'Segoe UI', sans-serif; font-size: 11px; border: 1px solid #9bb6cf; background: rgba(255,255,255,0.85); color: #102a43; padding: 1px 4px; }
+    
+    .s-btn { display: inline-block; background: #243b53; color: #fff; padding: 3px 6px; font-size: 10px; cursor: pointer; margin-right: 3px; }
+    .s-btn-alt { display: inline-block; background: #486581; color: #fff; padding: 3px 6px; font-size: 10px; cursor: pointer; margin-right: 3px; }
+    .s-btn:hover { background: #102a43; }
+    .s-btn-alt:hover { background: #334e68; }
+</style>
+</head>
+<body id="mainBody" onmousedown="startDrag()">
+    <div id="storageNode" class="store"></div>
+    <div class="controls" onmousedown="window.event.cancelBubble = true;">
+        <span class="ctrl-btn" onclick="toggleSettings()" title="Settings">⚙</span>
+        <span class="ctrl-btn" onclick="window.close()" title="Close">✕</span>
+    </div>
+    <table class="layout-table">
+        <tr>
+            <td ondblclick="resetTheme()">
+                <div class="title" id="titleText">Elapsed:</div>
+                <div class="time" id="counter">Loading...</div>
+            </td>
+            <td id="boardWrap" align="right" style="padding-right: 26px;">
+                <table class="board" onmousedown="window.event.cancelBubble = true;">
+                    <tr>
+                        <td class="cell c-top c-left" id="c0" onclick="makeMove(0)"></td>
+                        <td class="cell c-top" id="c1" onclick="makeMove(1)"></td>
+                        <td class="cell c-top c-right" id="c2" onclick="makeMove(2)"></td>
+                    </tr>
+                    <tr>
+                        <td class="cell c-left" id="c3" onclick="makeMove(3)"></td>
+                        <td class="cell" id="c4" onclick="makeMove(4)"></td>
+                        <td class="cell c-right" id="c5" onclick="makeMove(5)"></td>
+                    </tr>
+                    <tr>
+                        <td class="cell c-bot c-left" id="c6" onclick="makeMove(6)"></td>
+                        <td class="cell c-bot" id="c7" onclick="makeMove(7)"></td>
+                        <td class="cell c-bot c-right" id="c8" onclick="makeMove(8)"></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <div class="settings-box" id="settingsBox" onmousedown="window.event.cancelBubble = true;">
+        <table style="border-collapse:collapse; width:100%; margin-bottom:6px;">
+            <tr>
+                <td><span class="lbl">Label:</span><input type="text" id="inTitle" style="width: 95px;"></td>
+                <td><span class="lbl">Date (DD.MM.YYYY):</span><input type="text" id="inDate" style="width: 78px;"></td>
+                <td><span class="lbl">Time (HH:MM:SS):</span><input type="text" id="inTime" style="width: 65px;"></td>
+            </tr>
+        </table>
+        <div style="white-space: nowrap;">
+            <span class="s-btn" onclick="saveSettings()">Save</span>
+            <span class="s-btn-alt" onclick="savePos()" id="posBtn">Position</span>
+            <span class="s-btn-alt" onclick="toggleStartup()" id="autoBtn">Auto: ...</span>
+            <span class="s-btn-alt" onclick="cycleMode()" id="modeBtn">Game: Murder</span>
+        </div>
+    </div>
+<script>
+    var startDate = new Date(2007, 0, 1, 0, 0, 0);
+    var savedX = Math.round((screen.width - 385) / 2);
+    var savedY = Math.round((screen.height - 68) / 2);
+    var settingsOpen = false;
+    var gameMode = 1; // 0 = Off, 1 = Classic, 2 = Murder
+
+
+    var storeEl = document.getElementById("storageNode");
+    var counterEl = document.getElementById("counter");
+    var titleEl = document.getElementById("titleText");
+    var bodyEl = document.getElementById("mainBody");
+    var settingsEl = document.getElementById("settingsBox");
+    var boardWrapEl = document.getElementById("boardWrap");
+    var cellsEl = [];
+    for (var k = 0; k < 9; k++) cellsEl[k] = document.getElementById("c" + k);
+
+    function getWinW() {
+        if (settingsOpen) return 385;
+        return (gameMode === 0) ? 315 : 385;
+    }
+
+    function getWinH() {
+        if (!settingsOpen) return 68;
+        return (gameMode === 0) ? 136 : 143;
+    }
+
+    function applyModeUI() {
+        var names = ["Game: Off", "Game: Classic", "Game: Murder"];
+        document.getElementById("modeBtn").innerText = names[gameMode];
+        boardWrapEl.style.display = (gameMode === 0) ? "none" : "";
+        if (gameMode !== 2) bodyEl.className = "";
+        resetBoard();
+        window.resizeTo(getWinW(), getWinH());
+    }
+
+    function cycleMode() {
+        gameMode = (gameMode + 1) % 3;
+        try {
+            storeEl.setAttribute("gm", gameMode);
+            storeEl.save("MiniTimerCfgEn");
+        } catch (e) {}
+        applyModeUI();
+    }
+
+    function parseDateTime(dStr, tStr) {
+        var d = dStr.split(".");
+        var t = tStr.split(":");
+        if (d.length === 3 && t.length >= 2) {
+            var dy = parseInt(d.shift(), 10);
+            var mo = parseInt(d.shift(), 10) - 1;
+            var yr = parseInt(d.shift(), 10);
+            var hr = parseInt(t.shift(), 10);
+            var mn = parseInt(t.shift(), 10);
+            var sc = t.length > 0 ? parseInt(t.shift(), 10) : 0;
+            if (!isNaN(yr) && !isNaN(mo) && !isNaN(dy) && !isNaN(hr) && !isNaN(mn) && !isNaN(sc) && yr >= 100) {
+                return new Date(yr, mo, dy, hr, mn, sc);
+            }
+        }
+        return null;
+    }
+
+    function loadAll() {
+        var sTitle = "Since 2007:", sDate = "01.01.2007", sTime = "00:00:00";
+
+        try {
+            storeEl.load("MiniTimerCfgEn");
+            if (storeEl.getAttribute("t")) sTitle = storeEl.getAttribute("t");
+            if (storeEl.getAttribute("d")) sDate = storeEl.getAttribute("d");
+            if (storeEl.getAttribute("tm")) sTime = storeEl.getAttribute("tm");
+            if (storeEl.getAttribute("px") !== null) savedX = parseInt(storeEl.getAttribute("px"), 10);
+            if (storeEl.getAttribute("py") !== null) savedY = parseInt(storeEl.getAttribute("py"), 10);
+            if (storeEl.getAttribute("gm") !== null) gameMode = parseInt(storeEl.getAttribute("gm"), 10);
+        } catch (e) {}
+
+        titleEl.innerText = sTitle;
+        document.title = sTitle;
+        document.getElementById("inTitle").value = sTitle;
+        document.getElementById("inDate").value = sDate;
+        document.getElementById("inTime").value = sTime;
+        var parsed = parseDateTime(sDate, sTime);
+        if (parsed && !isNaN(parsed.getTime())) startDate = parsed;
+
+        applyModeUI();
+        window.moveTo(savedX, savedY);
+        checkStartupBtn();
+    }
+
+    function toggleSettings() {
+        settingsOpen = !settingsOpen;
+        if (settingsOpen) {
+            settingsEl.style.display = "block";
+            window.resizeTo(385, getWinH());
+            window.moveTo(window.screenLeft, window.screenTop - 68);
+        } else {
+            settingsEl.style.display = "none";
+            window.resizeTo(getWinW(), 68);
+            window.moveTo(window.screenLeft, window.screenTop + 68);
+        }
+    }
+
+    function saveSettings() {
+        var newTitle = document.getElementById("inTitle").value || "Elapsed:";
+        var newDate = document.getElementById("inDate").value;
+        var newTime = document.getElementById("inTime").value;
+        var parsed = parseDateTime(newDate, newTime);
+        if (parsed && !isNaN(parsed.getTime())) {
+            startDate = parsed;
+            titleEl.innerText = newTitle;
+            document.title = newTitle;
+            try {
+                storeEl.setAttribute("t", newTitle);
+                storeEl.setAttribute("d", newDate);
+                storeEl.setAttribute("tm", newTime);
+                storeEl.save("MiniTimerCfgEn");
+            } catch (e) {}
+            tick();
+            toggleSettings();
+        } else {
+            alert("Format: DD.MM.YYYY and HH:MM:SS");
+        }
+    }
+
+    function savePos() {
+        savedX = window.screenLeft;
+        savedY = settingsOpen ? (window.screenTop + 68) : window.screenTop;
+        try {
+            storeEl.setAttribute("px", savedX);
+            storeEl.setAttribute("py", savedY);
+            storeEl.save("MiniTimerCfgEn");
+        } catch (e) {}
+        var btn = document.getElementById("posBtn");
+        btn.innerText = "Saved!";
+        setTimeout(function() { btn.innerText = "Position"; }, 1000);
+    }
+
+    function getLnkPath() {
+        var sh = new ActiveXObject("WScript.Shell");
+        return sh.SpecialFolders("Startup") + "\\MiniTimerEn.lnk";
+    }
+
+    function checkStartupBtn() {
+        try {
+            var fso = new ActiveXObject("Scripting.FileSystemObject");
+            var exists = fso.FileExists(getLnkPath());
+            document.getElementById("autoBtn").innerText = exists ? "Auto: ON" : "Auto: OFF";
+        } catch (e) {}
+    }
+
+    function toggleStartup() {
+        try {
+            var fso = new ActiveXObject("Scripting.FileSystemObject");
+            var lnkPath = getLnkPath();
+            if (fso.FileExists(lnkPath)) {
+                fso.DeleteFile(lnkPath);
+            } else {
+                var sh = new ActiveXObject("WScript.Shell");
+                var lnk = sh.CreateShortcut(lnkPath);
+                var htaPath = unescape(location.pathname).replace(/\//g, "\\");
+                if (htaPath.charAt(0) === "\\") htaPath = htaPath.substring(1);
+                lnk.TargetPath = htaPath;
+                lnk.Save();
+            }
+            checkStartupBtn();
+        } catch (e) { alert("Startup folder access error"); }
+    }
+
+    function tick() {
+        if (window.screenLeft < -1000 || window.screenTop < -1000) {
+            window.moveTo(savedX, settingsOpen ? (savedY - 68) : savedY);
+        }
+        var now = new Date();
+        var years = now.getFullYear() - startDate.getFullYear();
+        var months = now.getMonth() - startDate.getMonth();
+        var days = now.getDate() - startDate.getDate();
+        var hours = now.getHours() - startDate.getHours();
+        var minutes = now.getMinutes() - startDate.getMinutes();
+        var seconds = now.getSeconds() - startDate.getSeconds();
+
+        if (seconds < 0) { seconds += 60; minutes--; }
+        if (minutes < 0) { minutes += 60; hours--; }
+        if (hours < 0) { hours += 24; days--; }
+        if (days < 0) {
+            var prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+            days += prevMonth.getDate();
+            months--;
+        }
+        if (months < 0) { months += 12; years--; }
+
+        counterEl.innerText = years + "y " + months + "mo " + days + "d " + hours + "h " + minutes + "m " + seconds + "s";
+    }
+    var policeVML = '<span style="position:relative;display:inline-block;width:12px;height:12px;">' +
+        '<v:shape style="position:absolute;left:0;top:0;width:12px;height:12px;" coordsize="24,24" fillcolor="#1c4e80" stroked="false" path="m 12,1 l 3,5 3,11 c 3,17 7,21 12,23 c 17,21 21,17 21,11 l 21,5 12,1 x e"/>' +
+        '<v:shape style="position:absolute;left:0;top:0;width:12px;height:12px;" coordsize="24,24" fillcolor="#ffd166" stroked="false" path="m 12,6 l 14,10 18,10 15,13 16,17 12,15 8,17 9,13 6,10 10,10 x e"/>' +
+        '</span>';
+
+    var knifeVML = '<span style="position:relative;display:inline-block;width:12px;height:12px;">' +
+        '<v:shape style="position:absolute;left:0;top:0;width:12px;height:12px;" coordsize="24,24" fillcolor="#9b2226" stroked="false" path="m 21,3 c 18,3 14,6 11,9 l 8,12 11,15 14,12 c 17,9 21,6 21,3 x e"/>' +
+        '<v:shape style="position:absolute;left:0;top:0;width:12px;height:12px;" coordsize="24,24" fillcolor="#3d1308" stroked="false" path="m 7,11 l 5,13 7,14 3,18 5,20 9,16 10,18 12,16 x e"/>' +
+        '</span>';
+
+    var crossVML = '<span style="position:relative;display:inline-block;width:11px;height:11px;">' +
+        '<v:line from="2,2" to="9,9" strokecolor="#1c4e80" strokeweight="1.8pt"/>' +
+        '<v:line from="9,2" to="2,9" strokecolor="#1c4e80" strokeweight="1.8pt"/>' +
+        '</span>';
+
+    var circleVML = '<span style="position:relative;display:inline-block;width:11px;height:11px;">' +
+        '<v:oval style="position:absolute;left:2px;top:2px;width:7px;height:7px;" filled="false" strokecolor="#9b2226" strokeweight="1.6pt"/>' +
+        '</span>';
+
+    var boardState = ["", "", "", "", "", "", "", "", ""];
+    var gameLocked = false;
+    var winCombos = ["012", "345", "678", "036", "147", "258", "048", "246"];
+
+    function setCell(idx, mark) {
+        boardState[idx] = mark;
+        if (mark === "") { cellsEl[idx].innerHTML = ""; return; }
+        if (gameMode === 1) {
+            cellsEl[idx].innerHTML = (mark === "K") ? crossVML : circleVML;
+        } else {
+            cellsEl[idx].innerHTML = (mark === "K") ? knifeVML : policeVML;
+        }
+    }
+
+    function makeMove(idx) {
+        if (gameMode === 0 || gameLocked || boardState[idx] !== "") return;
+        setCell(idx, "K");
+        if (checkEnd("K")) return;
+
+        gameLocked = true;
+        setTimeout(function() {
+            var empty = [];
+            for (var i = 0; i < 9; i++) {
+                if (boardState[i] === "") empty.push(i);
+            }
+            if (empty.length > 0) {
+                setCell(getSmartMove(empty), "P");
+                if (!checkEnd("P")) gameLocked = false;
+            }
+        }, 200);
+    }
+
+    function getSmartMove(empty) {
+        var targets = ["P", "K"];
+        for (var t = 0; t < 2; t++) {
+            var mark = targets[t];
+            for (var c = 0; c < 8; c++) {
+                var a = winCombos[c].charCodeAt(0) - 48;
+                var b = winCombos[c].charCodeAt(1) - 48;
+                var d = winCombos[c].charCodeAt(2) - 48;
+                var count = 0, emptyCell = -1;
+                if (boardState[a] === mark) count++; else if (boardState[a] === "") emptyCell = a;
+                if (boardState[b] === mark) count++; else if (boardState[b] === "") emptyCell = b;
+                if (boardState[d] === mark) count++; else if (boardState[d] === "") emptyCell = d;
+                if (count === 2 && emptyCell !== -1) return emptyCell;
+            }
+        }
+        if (boardState[4] === "") return 4;
+        return empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    function checkEnd(player) {
+        for (var i = 0; i < 8; i++) {
+            var a = winCombos[i].charCodeAt(0) - 48;
+            var b = winCombos[i].charCodeAt(1) - 48;
+            var d = winCombos[i].charCodeAt(2) - 48;
+            if (boardState[a] === player && boardState[b] === player && boardState[d] === player) {
+                gameLocked = true;
+                if (gameMode === 2) {
+                    bodyEl.className = (player === "P") ? "jail-mode" : "red-theme";
+                }
+                setTimeout(resetBoard, 1500);
+                return true;
+            }
+        }
+        var hasEmpty = false;
+        for (var j = 0; j < 9; j++) {
+            if (boardState[j] === "") { hasEmpty = true; break; }
+        }
+        if (!hasEmpty) {
+            gameLocked = true;
+            setTimeout(resetBoard, 1200);
+            return true;
+        }
+        return false;
+    }
+
+    function resetBoard() {
+        for (var i = 0; i < 9; i++) setCell(i, "");
+        gameLocked = false;
+    }
+
+    function resetTheme() {
+        bodyEl.className = "";
+        resetBoard();
+    }
+
+    var isDragging = false, offsetX, offsetY;
+    function startDrag() {
+        isDragging = true;
+        offsetX = window.event.screenX - window.screenLeft;
+        offsetY = window.event.screenY - window.screenTop;
+        document.onmousemove = function() {
+            if (isDragging) window.moveTo(window.event.screenX - offsetX, window.event.screenY - offsetY);
+        };
+        document.onmouseup = function() {
+            isDragging = false;
+            document.onmousemove = null;
+        };
+    }
+
+    loadAll();
+    setInterval(tick, 1000);
+    tick();
+</script>
+</body>
+</html>
